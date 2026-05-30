@@ -410,9 +410,11 @@ function syncSessions() {
   }
 
   // Close stale windows: inactive state for >60s, or no update for >10min
+  // Skip user-managed windows (explicitly shown by user) — they stay until manually hidden
   const now = Date.now();
   for (const [sid, entry] of sessionWindows) {
-    // Skip fresh windows (created <60s ago)
+    // Skip fresh windows (created <60s ago) and user-managed windows
+    if (entry.userManaged) continue;
     if (entry.createdAt && (now - entry.createdAt < 60000)) continue;
     try {
       const s = JSON.parse(fs.readFileSync(entry.stateFile, 'utf-8'));
@@ -429,10 +431,12 @@ function syncSessions() {
   }
 
   // Close windows for ended sessions (marker file deleted)
+  // Skip user-managed windows — they stay until manually hidden
   const diskSids = new Set(diskSessions.map(d => d.sid));
   for (const sid of knownSessions) {
     if (diskSids.has(sid)) continue;
     const entry = sessionWindows.get(sid);
+    if (entry && entry.userManaged) continue;
     if (entry && !entry.window.isDestroyed()) entry.window.close();
     sessionWindows.delete(sid);
     hiddenSessions.delete(sid); saveHiddenSessions(); // clean up
@@ -544,7 +548,6 @@ ipcMain.handle('get-cc-status', () => {
 });
 
 ipcMain.handle('cc-connect-action', (_e, action) => {
-  if (!canRunExternal()) return { ok: false, output: '打包版本不支持外部命令' };
   try {
     let cmd = '';
     if (action === 'start') cmd = 'pm2 start cc-connect 2>&1';
@@ -750,7 +753,7 @@ ipcMain.handle('toggle-octopus', (_e, sessionId, show) => {
       const win = createOctopusWindow(octoId, stateFile);
       if (win) {
         setupWindowWatcher(win);
-        sessionWindows.set(sessionId, { octoId, window: win, stateFile, createdAt: Date.now() });
+        sessionWindows.set(sessionId, { octoId, window: win, stateFile, createdAt: Date.now(), userManaged: true });
         notifyDashboard();
       }
     } catch (e) {
