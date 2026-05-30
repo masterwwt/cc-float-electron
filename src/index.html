@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CC Float</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<!-- Octopus Mascot -->
+<div id="mascot" class="mascot" data-status="inactive">
+  <!-- Speech bubble -->
+  <div id="speech-bubble" class="speech-bubble hidden">
+    <span id="speech-text"></span>
+  </div>
+
+  <svg class="octopus" viewBox="0 0 56 56">
+    <!-- Tentacles (behind head) -->
+    <g class="tentacles-group">
+      <path class="tentacle t-l1" d="M10,32 Q6,40 8,48"/>
+      <path class="tentacle t-l2" d="M15,33 Q11,42 14,50"/>
+      <path class="tentacle t-l3" d="M20,34 Q17,43 20,51"/>
+      <path class="tentacle t-r1" d="M36,34 Q39,43 36,51"/>
+      <path class="tentacle t-r2" d="M41,33 Q45,42 42,50"/>
+      <path class="tentacle t-r3" d="M46,32 Q50,40 48,48"/>
+    </g>
+
+    <!-- Suction cups -->
+    <g class="suction-cups">
+      <circle class="cup" cx="8" cy="48" r="1.5"/>
+      <circle class="cup" cx="14" cy="50" r="1.5"/>
+      <circle class="cup" cx="20" cy="51" r="1.5"/>
+      <circle class="cup" cx="36" cy="51" r="1.5"/>
+      <circle class="cup" cx="42" cy="50" r="1.5"/>
+      <circle class="cup" cx="48" cy="48" r="1.5"/>
+    </g>
+
+    <!-- Head body -->
+    <ellipse class="octo-body" cx="28" cy="24" rx="20" ry="18"/>
+    <!-- Body shading -->
+    <ellipse class="octo-body-dark" cx="28" cy="26" rx="18" ry="14"/>
+    <!-- Head highlight -->
+    <ellipse class="octo-highlight" cx="24" cy="18" rx="10" ry="8"/>
+
+    <!-- Eyes -->
+    <g class="eyes-group">
+      <ellipse class="eye eye-left" cx="21" cy="23" rx="4.5" ry="5"/>
+      <ellipse class="eye eye-right" cx="35" cy="23" rx="4.5" ry="5"/>
+      <circle class="pupil pupil-left" cx="22.5" cy="24" r="2.5"/>
+      <circle class="pupil pupil-right" cx="36.5" cy="24" r="2.5"/>
+      <circle class="eye-shine shine-left" cx="21" cy="21" r="1.2"/>
+      <circle class="eye-shine shine-right" cx="34" cy="21" r="1.2"/>
+    </g>
+
+    <!-- Mouth -->
+    <path class="mouth mouth-idle" d="M24,32 Q28,35 32,32"/>
+    <circle class="mouth mouth-surprise" cx="28" cy="32" r="2.5"/>
+  </svg>
+
+  <!-- Terminal badge -->
+  <div id="terminal-badge" class="terminal-badge">1</div>
+  <!-- Task badge -->
+  <div id="task-badge" class="task-badge hidden">0</div>
+</div>
+
+<script src="renderer.js"></script>
+</body>
+</html>

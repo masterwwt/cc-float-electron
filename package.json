@@ -1,0 +1,59 @@
+{
+  "name": "cc-float-electron",
+  "version": "1.0.0",
+  "description": "八爪鱼 CC 控制台 - Claude Code 桌面伴侣",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "build:portable": "npx electron-builder --win portable",
+    "build:nsis": "npx electron-builder --win nsis",
+    "build": "npx electron-builder --win nsis portable",
+    "build:dir": "npx electron-builder --win dir"
+  },
+  "build": {
+    "appId": "com.ccfloat.octopus",
+    "productName": "八爪鱼CC控制台",
+    "icon": "assets/icon.ico",
+    "win": {
+      "icon": "assets/icon.ico",
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "八爪鱼CC控制台",
+      "artifactName": "CCFloat-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "CCFloat-Portable-${version}.exe"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "node_modules/**/*",
+      "package.json"
+    ]
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^42.3.0",
+    "electron-builder": "^26.0.12"
+  },
+  "dependencies": {}
+}

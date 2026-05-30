@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: #1e1e28; color: #c8c8d0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 12px; padding: 12px; user-select: none; overflow: hidden;
+}
+.header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.dot-idle { background:#4A90D9; }
+.dot-thinking { background:#F5A623; }
+.dot-executing { background:#27AE60; animation:pulse 0.6s ease-in-out infinite; }
+.dot-waiting_for_user { background:#8E44AD; animation:pulse 0.9s ease-in-out infinite; }
+.dot-error { background:#E74C3C; }
+.dot-compacting { background:#F39C12; }
+.dot-inactive { background:#555; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+.status-label { font-weight: 600; color: #fff; flex:1; }
+.stat { font-size: 10px; color: #888; }
+.section { margin-bottom: 8px; }
+.section-title { font-size: 10px; color: #888; text-transform: uppercase; margin-bottom: 4px; letter-spacing: 0.5px; }
+.row { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; font-size: 11px; }
+.row .label { color: #888; }
+.row .val { color: #ccc; }
+.tool-badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; background: rgba(255,107,53,0.15); color: #FF6B35; display: inline-block; margin: 2px 2px 2px 0; }
+.close-btn {
+  background: none; border: none; color: #888; cursor: pointer; font-size: 16px; line-height: 1;
+  padding: 2px 6px; border-radius: 4px;
+}
+.close-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="dot" id="dot"></div>
+  <span class="status-label" id="label">空闲</span>
+  <span class="stat" id="stats"></span>
+  <button class="close-btn" onclick="closePopup()">×</button>
+</div>
+<div id="tool-section" class="section" style="display:none">
+  <div class="section-title">当前操作</div>
+  <div id="tool-info"></div>
+</div>
+<div class="section">
+  <div class="section-title">任务</div>
+  <div id="tasks"></div>
+</div>
+<div class="section">
+  <div class="section-title">最近活动</div>
+  <div id="recent"></div>
+</div>
+<script>
+const { ipcRenderer } = require('electron');
+const params = new URLSearchParams(window.location.search);
+const octoId = params.get('id') || '';
+
+const STATUS_LABELS = {
+  idle:'空闲', thinking:'思考中', executing:'执行中', waiting_for_user:'等待输入', error:'出错', compacting:'压缩中', inactive:'未运行'
+};
+const TOOL_ICONS = { Bash:'>_', Edit:'✎', Write:'+', Read:'◈', Glob:'⊞', Grep:'⌕', WebFetch:'⬇', WebSearch:'◎', TaskCreate:'☐', Agent:'⚙' };
+
+async function refresh() {
+  const state = await ipcRenderer.invoke('get-state');
+  document.getElementById('dot').className = 'dot dot-'+(state.status||'inactive');
+  document.getElementById('label').textContent = STATUS_LABELS[state.status]||state.status;
+
+  // Stats
+  const toolCount = (state.recent_tools||[]).length;
+  const taskDone = (state.tasks||[]).filter(t=>t.status==='completed').length;
+  const taskTotal = (state.tasks||[]).length;
+  document.getElementById('stats').textContent = `${toolCount}工具 · ${taskDone}/${taskTotal}任务`;
+
+  // Tool
+  if (state.current_tool) {
+    document.getElementById('tool-section').style.display = '';
+    document.getElementById('tool-info').innerHTML = `<span class="tool-badge">${state.current_tool}</span>`;
+  } else {
+    document.getElementById('tool-section').style.display = 'none';
+  }
+
+  // Tasks
+  const tasks = (state.tasks||[]).slice(0, 5);
+  document.getElementById('tasks').innerHTML = tasks.length
+    ? tasks.map(t => {
+        const ico = t.status==='completed'?'✓':t.status==='in_progress'?'●':'○';
+        return `<div class="row"><span>${ico} ${t.subject||''}</span><span class="val">${t.status==='completed'?'完成':t.status==='in_progress'?'进行中':'等待'}</span></div>`;
+      }).join('')
+    : '<div style="color:#555;font-size:10px">暂无任务</div>';
+
+  // Recent
+  const recent = (state.recent_tools||[]).slice(-5).reverse();
+  document.getElementById('recent').innerHTML = recent.length
+    ? recent.map(t => {
+        const ico = TOOL_ICONS[t.tool]||'•';
+        return `<div class="row"><span>${ico} ${t.tool}</span><span class="val" style="font-size:9px">${(t.description||'').slice(0,25)}</span></div>`;
+      }).join('')
+    : '<div style="color:#555;font-size:10px">暂无活动</div>';
+}
+
+function closePopup() {
+  ipcRenderer.invoke('toggle-popup', false, octoId);
+}
+
+setInterval(refresh, 800);
+refresh();
+</script>
+</body>
+</html>

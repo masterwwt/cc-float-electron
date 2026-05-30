@@ -1,0 +1,317 @@
+/* ===== Reset & Base ===== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 13px;
+  color: var(--text-primary);
+  user-select: none;
+  pointer-events: none;
+}
+
+/* ===== Mascot ===== */
+.mascot {
+  width: 56px; height: 56px;
+  pointer-events: auto;
+  display: flex; align-items: center; justify-content: center;
+  cursor: grab; position: relative;
+  filter: drop-shadow(0 3px 10px rgba(0,0,0,0.35));
+  -webkit-app-region: no-drag;
+}
+.mascot.dragging { cursor: grabbing; }
+
+/* Speech bubble */
+.speech-bubble {
+  position: absolute; top: -20px; left: 50%; transform: translateX(-50%);
+  background: rgba(255,255,255,0.92); color: #222; font-size: 9px;
+  font-weight: 600; padding: 3px 7px; border-radius: 8px; max-width: 52px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-align: center; pointer-events: none; z-index: 2;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2); -webkit-app-region: no-drag;
+}
+.speech-bubble::after {
+  content: ''; position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%);
+  border-left: 4px solid transparent; border-right: 4px solid transparent;
+  border-top: 4px solid rgba(255,255,255,0.92);
+}
+.speech-bubble.hidden { display: none; }
+
+/* Terminal number badge */
+.terminal-badge.hidden { display: none; }
+.terminal-badge {
+  position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
+  width: 14px; height: 14px; border-radius: 50%;
+  background: rgba(255,107,53,0.85); color: #fff; font-size: 8px;
+  font-weight: 700; display: flex; align-items: center; justify-content: center;
+  z-index: 2; pointer-events: none; box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+}
+
+/* ===== Octopus SVG ===== */
+.octopus { width: 56px; height: 56px; overflow: visible; }
+
+/* Octopus body */
+.octo-body { fill: #FF6028; }
+.octo-body-dark { fill: #E8551D; }
+.octo-highlight { fill: rgba(255,255,255,0.15); }
+
+/* Tentacles */
+.tentacle { fill: none; stroke: #FF6028; stroke-width: 5; stroke-linecap: round; }
+
+/* Suction cups */
+.cup { fill: #D14A18; }
+
+/* Eyes */
+.eye {
+  fill: #fff;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.pupil {
+  fill: #1a1a2e;
+}
+
+.eye-shine {
+  fill: #fff;
+}
+
+/* Mouth */
+.mouth {
+  fill: none;
+  stroke: #C0392B;
+  stroke-width: 1.6;
+}
+
+.mouth-surprise {
+  display: none;
+  fill: #C0392B;
+  stroke: none;
+}
+
+/* ===== State ring glow ===== */
+.mascot::before {
+  content: ''; position: absolute; inset: -8px; border-radius: 50%; z-index: -1;
+  opacity: 0.45; transition: opacity 0.5s;
+}
+/* inactive */
+.mascot[data-status="inactive"] { filter: grayscale(1) opacity(0.5); }
+.mascot[data-status="inactive"]::before { background: radial-gradient(circle, transparent 40%, #666 100%); }
+.mascot[data-status="inactive"] .eye { transform: scaleY(0.1); }
+.mascot[data-status="inactive"] .pupil,
+.mascot[data-status="inactive"] .eye-shine { opacity: 0; }
+.mascot[data-status="inactive"] .mouth { stroke: #999; }
+
+/* idle — blue ring */
+.mascot[data-status="idle"] {
+  animation: octo-bob 2s ease-in-out infinite;
+  filter: none;
+}
+.mascot[data-status="idle"]::before {
+  background: radial-gradient(circle, rgba(74,144,217,0) 35%, rgba(74,144,217,0.25) 60%, rgba(74,144,217,0.5) 100%);
+  animation: ring-breathe 2.5s ease-in-out infinite;
+}
+.mascot[data-status="idle"] .tentacle { animation: tentacle-sway 2.5s ease-in-out infinite; }
+.mascot[data-status="idle"] .t-l1 { animation-delay: 0s; }
+.mascot[data-status="idle"] .t-l2 { animation-delay: 0.2s; }
+.mascot[data-status="idle"] .t-l3 { animation-delay: 0.4s; }
+.mascot[data-status="idle"] .t-r1 { animation-delay: 0.35s; }
+.mascot[data-status="idle"] .t-r2 { animation-delay: 0.15s; }
+.mascot[data-status="idle"] .t-r3 { animation-delay: 0.5s; }
+.mascot[data-status="idle"] .eye { animation: octo-blink 4s ease-in-out infinite; }
+
+/* thinking — amber ring */
+.mascot[data-status="thinking"] {
+  animation: octo-think-bob 1.6s ease-in-out infinite;
+  filter: none;
+}
+.mascot[data-status="thinking"]::before {
+  background: radial-gradient(circle, rgba(245,166,35,0) 35%, rgba(245,166,35,0.25) 60%, rgba(245,166,35,0.55) 100%);
+  animation: ring-breathe 1.4s ease-in-out infinite;
+}
+.mascot[data-status="thinking"] .pupil { animation: pupil-look-up 0.8s ease-in-out infinite alternate; }
+.mascot[data-status="thinking"] .t-l1 { animation: tentacle-scratch 1.2s ease-in-out infinite; }
+.mascot[data-status="thinking"] .t-l2,
+.mascot[data-status="thinking"] .t-l3,
+.mascot[data-status="thinking"] .t-r1,
+.mascot[data-status="thinking"] .t-r2,
+.mascot[data-status="thinking"] .t-r3 { animation: tentacle-sway 3s ease-in-out infinite; }
+
+/* executing — green ring */
+.mascot[data-status="executing"] {
+  animation: octo-bounce 0.4s ease-in-out infinite;
+  filter: none;
+}
+.mascot[data-status="executing"]::before {
+  background: radial-gradient(circle, rgba(39,174,96,0) 30%, rgba(39,174,96,0.3) 55%, rgba(39,174,96,0.6) 100%);
+  animation: ring-pulse 0.6s ease-in-out infinite;
+}
+.mascot[data-status="executing"] .tentacle { animation: tentacle-wiggle 0.25s ease-in-out infinite; }
+.mascot[data-status="executing"] .t-l1 { animation-delay: 0s; }
+.mascot[data-status="executing"] .t-l2 { animation-delay: 0.08s; }
+.mascot[data-status="executing"] .t-l3 { animation-delay: 0.04s; }
+.mascot[data-status="executing"] .t-r1 { animation-delay: 0.12s; }
+.mascot[data-status="executing"] .t-r2 { animation-delay: 0.06s; }
+.mascot[data-status="executing"] .t-r3 { animation-delay: 0.1s; }
+.mascot[data-status="executing"] .octo-body { fill: #FF8C42; }
+
+/* waiting_for_user — purple ring */
+.mascot[data-status="waiting_for_user"] {
+  animation: octo-pulse 1s ease-in-out infinite;
+  filter: none;
+}
+.mascot[data-status="waiting_for_user"]::before {
+  background: radial-gradient(circle, rgba(142,68,173,0) 32%, rgba(142,68,173,0.25) 58%, rgba(142,68,173,0.55) 100%);
+  animation: ring-breathe 1.2s ease-in-out infinite;
+}
+.mascot[data-status="waiting_for_user"] .t-r3 { animation: tentacle-wave 0.7s ease-in-out infinite; transform-origin: 46px 32px; }
+.mascot[data-status="waiting_for_user"] .t-l1,
+.mascot[data-status="waiting_for_user"] .t-l2,
+.mascot[data-status="waiting_for_user"] .t-l3,
+.mascot[data-status="waiting_for_user"] .t-r1,
+.mascot[data-status="waiting_for_user"] .t-r2 { animation: tentacle-sway 3s ease-in-out infinite; }
+
+/* error — red ring */
+.mascot[data-status="error"] {
+  animation: octo-shake 0.3s ease-in-out infinite;
+  filter: none;
+}
+.mascot[data-status="error"]::before {
+  background: radial-gradient(circle, rgba(231,76,60,0) 28%, rgba(231,76,60,0.3) 52%, rgba(231,76,60,0.65) 100%);
+  animation: ring-pulse 0.4s ease-in-out infinite;
+}
+.mascot[data-status="error"] .octo-body { fill: #E74C3C; }
+.mascot[data-status="error"] .tentacle { stroke: #E74C3C; }
+.mascot[data-status="error"] .eye { transform: scale(1.3); }
+.mascot[data-status="error"] .pupil { r: 1.8; }
+.mascot[data-status="error"] .mouth-idle { display: none; }
+.mascot[data-status="error"] .mouth-surprise { display: block; }
+
+/* compacting — orange ring spinning */
+.mascot[data-status="compacting"] {
+  animation: octo-spin 2s linear infinite;
+  filter: none;
+}
+.mascot[data-status="compacting"]::before {
+  background: radial-gradient(circle, rgba(243,156,18,0) 35%, rgba(243,156,18,0.25) 60%, rgba(243,156,18,0.5) 100%);
+  animation: ring-breathe 0.8s ease-in-out infinite;
+}
+.mascot[data-status="compacting"] .pupil { transform: translate(2px, -1px); }
+
+/* Ring glow keyframes */
+@keyframes ring-breathe {
+  0%, 100% { opacity: 0.35; transform: scale(1); }
+  50%      { opacity: 0.7; transform: scale(1.06); }
+}
+@keyframes ring-pulse {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50%      { opacity: 0.9; transform: scale(1.1); }
+}
+
+/* ============================== */
+/*  KEYFRAME ANIMATIONS  */
+/* ============================== */
+
+/* Idle: gentle bobbing up and down */
+@keyframes octo-bob {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-4px); }
+}
+
+/* Idle: tentacles gently swaying */
+@keyframes tentacle-sway {
+  0%, 100% { transform: rotate(0deg); }
+  25%      { transform: rotate(3deg); }
+  75%      { transform: rotate(-3deg); }
+}
+
+/* Idle: occasional blink — scaleY from element center, 0.2s close+open */
+@keyframes octo-blink {
+  0%, 90%, 100% { transform: scaleY(1); }
+  95%           { transform: scaleY(0.1); }
+}
+
+/* Thinking: slower, deeper bob */
+@keyframes octo-think-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  30%      { transform: translateY(-2px) rotate(1deg); }
+  70%      { transform: translateY(0) rotate(-1deg); }
+}
+
+/* Thinking: pupils looking up */
+@keyframes pupil-look-up {
+  0%   { transform: translate(0, 0); }
+  100% { transform: translate(0.8px, -3px); }
+}
+
+/* Thinking: one tentacle scratching near head */
+@keyframes tentacle-scratch {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  50%      { transform: rotate(25deg) translateY(-8px); }
+}
+
+/* Executing: quick bounce */
+@keyframes octo-bounce {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-3px); }
+}
+
+/* Executing: fast tentacle wiggle */
+@keyframes tentacle-wiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25%      { transform: rotate(5deg); }
+  75%      { transform: rotate(-5deg); }
+}
+
+/* Waiting: pulsing glow */
+@keyframes octo-pulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.05); }
+}
+
+/* Waiting: waving a tentacle */
+@keyframes tentacle-wave {
+  0%, 100% { transform: rotate(0deg); }
+  25%      { transform: rotate(-30deg); }
+  75%      { transform: rotate(15deg); }
+}
+
+/* Error: rapid shaking */
+@keyframes octo-shake {
+  0%, 100% { transform: translateX(0); }
+  10%      { transform: translateX(-3px); }
+  30%      { transform: translateX(3px); }
+  50%      { transform: translateX(-2px); }
+  70%      { transform: translateX(2px); }
+  90%      { transform: translateX(-1px); }
+}
+
+/* Compacting: spinning */
+@keyframes octo-spin {
+  0%   { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* ---- Task Badge ---- */
+.task-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #E74C3C;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+}
+
+.task-badge.hidden { display: none; }
+

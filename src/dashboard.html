@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>八爪鱼控制台</title>
+<style>
+:root {
+  --bg: #1c1c24; --bg-sidebar: #22222c; --bg-card: #252530;
+  --border: #2a2a36; --text: #b0b0b8; --text-dim: #6a6a74;
+  --text-hi: #e8e8f0; --accent: #FF6B35; --accent-dim: rgba(255,107,53,0.12);
+}
+:root.light {
+  --bg: #f0f0f5; --bg-sidebar: #e6e6ec; --bg-card: #fafaff;
+  --border: #dddde4; --text: #5a5a64; --text-dim: #999;
+  --text-hi: #1a1a24; --accent-dim: rgba(255,107,53,0.1);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px; height: 100vh; display: flex; user-select: none;
+}
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ── Sidebar ── */
+.sidebar {
+  width: 170px; background: var(--bg-sidebar); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; flex-shrink: 0; padding: 16px 0;
+}
+.sidebar .brand {
+  padding: 0 18px 20px; font-weight: 800; font-size: 14px; color: var(--accent);
+  display: flex; align-items: center; gap: 8px;
+}
+.sidebar .brand span { font-size: 20px; }
+.nav-item {
+  padding: 9px 18px; font-size: 12px; cursor: pointer; color: var(--text-dim);
+  display: flex; align-items: center; gap: 8px; transition: all 0.15s;
+  border-left: 2px solid transparent;
+}
+.nav-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+.nav-item.active { color: var(--accent); border-left-color: var(--accent); background: var(--accent-dim); }
+.nav-item .icon { font-size: 14px; width: 20px; text-align: center; }
+
+/* ── Main ── */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.topbar {
+  padding: 14px 24px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 14px; flex-shrink: 0;
+}
+.topbar h2 { font-size: 15px; font-weight: 600; color: var(--text-hi); flex: 1; }
+.topbar input {
+  width: 200px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--text); font-size: 12px; outline: none;
+}
+.topbar input:focus { border-color: var(--accent); }
+.topbar input::placeholder { color: var(--text-dim); }
+.topbar .meta { font-size: 11px; color: var(--text-dim); }
+.badge-count {
+  font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--accent-dim);
+  color: var(--accent); font-weight: 600;
+}
+
+/* ── Content ── */
+.content { flex: 1; overflow-y: auto; padding: 16px 24px; }
+
+/* ── Card ── */
+.card {
+  background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+  padding: 14px 16px; margin-bottom: 10px; transition: border-color 0.15s;
+}
+.card:hover { border-color: rgba(255,107,53,0.2); }
+.card-row { display: flex; align-items: center; gap: 12px; }
+.card-row + .card-row { margin-top: 10px; }
+.card-id { font-size: 13px; font-weight: 700; color: var(--text-hi); }
+.card-path {
+  font-size: 11px; color: var(--text-dim); flex: 1; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* Status */
+.dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 6px currentColor;
+}
+.dot-idle { background:#4A90D9; color:#4A90D9; }
+.dot-thinking { background:#F5A623; color:#F5A623; animation:pulse 1.2s ease-in-out infinite; }
+.dot-executing { background:#27AE60; color:#27AE60; animation:pulse 0.6s ease-in-out infinite; }
+.dot-waiting_for_user { background:#8E44AD; color:#8E44AD; animation:pulse 0.9s ease-in-out infinite; }
+.dot-error { background:#E74C3C; color:#E74C3C; }
+.dot-compacting { background:#F39C12; color:#F39C12; animation:pulse 0.5s ease-in-out infinite; }
+.dot-inactive { background:#555; color:#555; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+
+/* Toggle */
+.toggle {
+  position: relative; width: 36px; height: 20px; cursor: pointer; flex-shrink: 0;
+}
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle .slider {
+  position: absolute; inset: 0; background: rgba(128,128,128,0.25); border-radius: 20px;
+  transition: background 0.2s;
+}
+.toggle .slider::before {
+  content: ''; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px;
+  background: #fff; border-radius: 50%; transition: transform 0.2s;
+}
+.toggle input:checked + .slider { background: var(--accent); }
+.toggle input:checked + .slider::before { transform: translateX(16px); }
+
+/* Chips */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font-size: 10px; padding: 3px 8px; border-radius: 6px;
+  background: rgba(255,255,255,0.04); color: var(--text-dim);
+}
+.chip.tool { background: var(--accent-dim); color: var(--accent); }
+.chip.task { background: rgba(74,144,217,0.15); color: #4A90D9; }
+
+/* Theme btn */
+.theme-btn {
+  background: none; border: 1px solid var(--border); color: var(--text-dim);
+  font-size: 13px; width: 26px; height: 26px; border-radius: 6px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.theme-btn:hover { background: var(--bg-card); color: var(--text); }
+
+/* Empty */
+.empty { text-align: center; padding: 80px 20px; color: var(--text-dim); }
+.empty .emoji { font-size: 40px; margin-bottom: 10px; opacity: 0.4; }
+.empty p { font-size: 12px; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar">
+  <div class="brand"><span></span>八爪鱼</div>
+  <div class="nav-item active" data-page="terminals"><span class="icon">◉</span>终端列表</div>
+  <div class="nav-item" data-page="cc-connect"><span class="icon">⇄</span>cc-connect</div>
+  <div class="nav-item" data-page="settings"><span class="icon">⚙</span>系统配置</div>
+  <div style="flex:1"></div>
+  <div class="nav-item" data-page="about"><span class="icon">?</span>关于</div>
+</nav>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <h2 id="page-title">终端列表</h2>
+    <span class="badge-count" id="badge">0</span>
+    <input type="text" id="search" placeholder="搜索..." oninput="render()">
+    <button class="theme-btn" onclick="refreshScan()" title="主动扫描设备终端" style="font-size:15px">↻</button>
+    <button class="theme-btn" onclick="cycleTheme()" title="切换主题">◐</button>
+    <button class="theme-btn" onclick="quitAll()" title="退出全部" style="font-size:13px;color:#E74C3C;border-color:rgba(231,76,60,0.3)">⏻</button>
+  </div>
+  <div class="content" id="content"></div>
+</div>
+
+<script>
+const { ipcRenderer } = require('electron');
+let sessions = [];
+const TOOL_ICONS = { Bash:'>_', Edit:'✎', Write:'+', Read:'◈', Glob:'⊞', Grep:'⌕', WebFetch:'⬇', WebSearch:'◎', TaskCreate:'☐', Agent:'⚙' };
+
+let currentPage = 'terminals';
+async function load(deep) {
+  sessions = await ipcRenderer.invoke(deep ? 'scan-sessions' : 'list-sessions');
+  if (currentPage === 'terminals') render();
+}
+function refreshScan() { load(true); }
+function render() {
+  const q = (document.getElementById('search').value||'').toLowerCase();
+  const filtered = sessions.filter(s =>
+    !q || s.cwd.toLowerCase().includes(q) || s.statusLabel.includes(q) ||
+    s.octoId.includes(q) || (s.currentTool||'').toLowerCase().includes(q)
+  );
+  document.getElementById('badge').textContent = sessions.length;
+  const el = document.getElementById('content');
+  if (!filtered.length) {
+    el.innerHTML = sessions.length
+      ? '<div class="empty"><p>无匹配结果</p></div>'
+      : `<div class="empty"><div class="emoji"></div><p>等待 Claude Code 终端连接...</p></div>`;
+    return;
+  }
+  el.innerHTML = filtered.map(s => `
+    <div class="card">
+      <div class="card-row">
+        <div class="dot dot-${s.status}"></div>
+        <div class="card-id">终端 #${s.octoId}</div>
+        <span style="font-size:11px;color:var(--text-dim)">${s.statusLabel}</span>
+        <div class="card-path" title="${s.cwd||''}">${s.cwd||s.sessionId.slice(0,14)+'...'||'新终端'}</div>
+        <label class="toggle" onclick="toggleOctopus('${s.sessionId}',${!s.hasWindow})">
+          <input type="checkbox" ${s.hasWindow?'checked':''}>
+          <span class="slider"></span>
+        </label>
+        ${s.hasWindow
+          ? `<button class="btn-off" style="padding:4px 10px;font-size:11px;cursor:pointer;border-radius:5px;border:1px solid var(--border);background:rgba(255,255,255,0.06);color:var(--text-dim)" onclick="toggleOctopus('${s.sessionId}',false);event.stopPropagation()">关闭</button>`
+          : `<button class="btn-on" style="padding:4px 10px;font-size:11px;cursor:pointer;border-radius:5px;border:none;background:var(--accent);color:#fff" onclick="toggleOctopus('${s.sessionId}',true);event.stopPropagation()">显示八爪鱼</button>`
+        }
+      </div>
+      <div class="card-row">
+        ${s.currentTool
+          ? `<span class="chip tool">${TOOL_ICONS[s.currentTool]||'•'} ${s.currentTool}</span>`
+          : ''}
+        ${s.totalTasks > 0
+          ? `<span class="chip task">任务 ${s.completedTasks}/${s.totalTasks}</span>`
+          : ''}
+        <div class="chips" style="flex:1">
+          ${(s.recentTools||[]).slice(0,4).map(t =>
+            `<span class="chip">${TOOL_ICONS[t.tool]||'•'} ${(t.description||'').slice(0,25)}</span>`
+          ).join('')}
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+async function toggleOctopus(sessionId, show) {
+  await ipcRenderer.invoke('toggle-octopus', sessionId, show);
+  load();
+}
+
+// Sidebar nav
+const PAGE_TITLES = { terminals:'终端列表', 'cc-connect':'cc-connect 连接', settings:'系统配置', about:'关于' };
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', async () => {
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    item.classList.add('active');
+    const page = item.dataset.page;
+    currentPage = page;
+    document.getElementById('page-title').textContent = PAGE_TITLES[page]||'';
+    document.getElementById('search').style.display = page==='terminals' ? '' : 'none';
+    if (page === 'terminals') render();
+    else if (page === 'cc-connect') renderCCConnect();
+    else if (page === 'settings') renderSettings();
+    else if (page === 'about') {
+      document.getElementById('content').innerHTML = `
+        <div class="card" style="text-align:center;padding:40px">
+          <p style="font-size:28px;margin-bottom:8px"></p>
+          <p style="font-size:15px;font-weight:700;color:var(--text-hi)">八爪鱼 CC 控制台 v1.0</p>
+          <p style="font-size:11px;color:var(--text-dim);margin-top:4px">Claude Code 桌面伴侣</p>
+          <p style="font-size:11px;color:var(--text-dim);margin-top:12px">Ctrl+Shift+O 快速呼出/隐藏</p>
+        </div>`;
+    }
+  });
+});
+
+// ── cc-connect page ──
+async function renderCCConnect() {
+  const el = document.getElementById('content');
+  el.innerHTML = '<div class="empty"><p>加载中...</p></div>';
+  try {
+    const status = await ipcRenderer.invoke('get-cc-status');
+    el.innerHTML = `
+      <div class="card">
+        <div class="card-row" style="margin-bottom:8px">
+          <div class="dot ${status.running?'dot-executing':'dot-inactive'}"></div>
+          <span style="font-weight:700;color:var(--text-hi)">cc-connect</span>
+          <span style="font-size:11px;color:var(--text-dim)">${status.running?'运行中':'未运行'}</span>
+          ${status.version?`<span class="chip">v${status.version}</span>`:''}
+        </div>
+        <div class="card-row" style="gap:8px;margin-top:6px">
+          ${status.running
+            ? `<button class="btn-on" style="padding:5px 12px;cursor:pointer" onclick="ccAction('restart')">重启服务</button>`
+            : `<button class="btn-on" style="padding:5px 12px;cursor:pointer" onclick="ccAction('start')">启动 cc-connect</button>`
+          }
+          <button class="btn-off" style="padding:5px 12px;cursor:pointer" onclick="ccAction('setup-wechat')">绑定微信</button>
+          <span style="font-size:10px;color:var(--text-dim);margin-left:auto" id="cc-output"></span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-row" style="margin-bottom:6px;font-weight:600;color:var(--text-hi)">活跃会话</div>
+        ${status.sessions&&status.sessions.length ? status.sessions.map(s => `
+          <div class="card-row" style="font-size:11px;justify-content:space-between">
+            <span>${s.platform||'?'} · ${s.user||'?'}</span>
+            <span style="color:var(--text-dim)">${s.msgs||0} 消息 · ${s.last||'?'}</span>
+          </div>
+        `).join('') : '<div class="card-row" style="font-size:11px;color:var(--text-dim)">无活跃会话 · 点击「绑定微信」开始</div>'}
+      </div>
+      <div class="card">
+        <div class="card-row" style="margin-bottom:8px;font-weight:600;color:var(--text-hi)">任务通知</div>
+        <div class="card-row">
+          <span style="font-size:11px;color:var(--text-dim);flex:1">任务完成时通过 cc-connect 发送消息</span>
+          <span class="chip tool" id="cc-notify-status" style="cursor:pointer" onclick="toggleCCNotify()">...</span>
+        </div>
+      </div>
+      <div class="card" style="font-size:11px;color:var(--text-dim)">
+        <p><b style="color:var(--text)">新手指南：</b></p>
+        <p style="margin-top:4px">① 点击「启动 cc-connect」→ ② 点击「绑定微信」扫码 → ③ 微信发送消息完成连接 → ④ 开启任务通知</p>
+      </div>`;
+    updateCCNotifyBadge();
+  } catch(e) { el.innerHTML = '<div class="empty"><p>无法获取 cc-connect 状态: '+e.message+'</p></div>'; }
+}
+
+async function ccAction(action) {
+  const el = document.getElementById('cc-output');
+  el.textContent = '处理中...';
+  try {
+    const r = await ipcRenderer.invoke('cc-connect-action', action);
+    el.textContent = r.ok ? '完成' : ('失败: '+(r.output||'').slice(0,60));
+    setTimeout(() => renderCCConnect(), 1500);
+  } catch(e) { el.textContent = '错误: '+e.message; }
+}
+
+async function toggleCCNotify() {
+  ipcRenderer.send('toggle-cc-notify');
+  setTimeout(updateCCNotifyBadge, 500);
+}
+async function updateCCNotifyBadge() {
+  const on = await ipcRenderer.invoke('get-cc-notify');
+  const el = document.getElementById('cc-notify-status');
+  if (el) el.textContent = on ? '已开启' : '已关闭';
+}
+
+// ── Settings page ──
+async function renderSettings() {
+  const notify = await ipcRenderer.invoke('get-cc-notify');
+  const el = document.getElementById('content');
+  el.innerHTML = `
+    <div class="card">
+      <div class="card-row" style="margin-bottom:8px;font-weight:600;color:var(--text-hi)">任务通知</div>
+      <div class="card-row" style="justify-content:space-between">
+        <span style="font-size:11px;color:var(--text-dim)">任务完成后通过 cc-connect 发送消息</span>
+        <label class="toggle" onclick="toggleSetting('cc-notify')">
+          <input type="checkbox" ${notify?'checked':''}>
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-row" style="margin-bottom:8px;font-weight:600;color:var(--text-hi)">主题</div>
+      <div class="card-row" style="gap:8px">
+        ${['dark','light','auto'].map(t => `
+          <span class="chip ${(document.documentElement.className||'dark')===t?'tool':''}"
+                style="cursor:pointer" onclick="applyTheme('${t}')">${{dark:'暗色',light:'亮色',auto:'自动'}[t]}</span>
+        `).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-row" style="margin-bottom:4px;font-weight:600;color:var(--text-hi)">快捷键</div>
+      <div class="card-row" style="font-size:11px;color:var(--text-dim);justify-content:space-between">
+        <span>呼出/隐藏控制台</span><span class="chip">Ctrl+Shift+O</span>
+      </div>
+      <div class="card-row" style="font-size:11px;color:var(--text-dim);justify-content:space-between">
+        <span>搜索终端</span><span class="chip">Ctrl+F</span>
+      </div>
+    </div>`;
+}
+
+async function toggleSetting(key) {
+  if (key === 'cc-notify') {
+    ipcRenderer.send('toggle-cc-notify');
+    setTimeout(renderSettings, 300);
+  }
+}
+
+// Theme
+function applyTheme(t) { document.documentElement.className = t; localStorage.setItem('cc-dash-theme',t); }
+function cycleTheme() {
+  const cur = document.documentElement.className||'dark';
+  applyTheme(cur==='dark'?'light':cur==='light'?'auto':'dark');
+}
+function autoTheme() { applyTheme(new Date().getHours()>=6&&new Date().getHours()<18?'light':'dark'); }
+const saved = localStorage.getItem('cc-dash-theme')||'light';
+if (saved==='light') applyTheme('light');
+else if (saved==='auto') { autoTheme(); setInterval(autoTheme,60000); }
+else applyTheme(saved);
+
+function quitAll() { ipcRenderer.send('quit-all'); }
+ipcRenderer.on('sessions-changed', ()=>load());
+ipcRenderer.on('nav-to', (_e, page) => {
+  if (page === 'cycle-theme') { cycleTheme(); return; }
+  const item = document.querySelector(`.nav-item[data-page="${page}"]`);
+  if (item) item.click();
+});
+load(); setInterval(load,3000);
+document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key==='f') document.getElementById('search').focus(); });
+</script>
+</body>
+</html>
