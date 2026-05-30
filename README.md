@@ -58,8 +58,8 @@ Claude Code 桌面伴侣 — 实时监控 CC 终端状态，自动分配八爪�
 
 | 版本 | 下载链接 | 说明 |
 |------|----------|------|
-| **安装版** | [CCFloat-Setup-1.0.0.exe](https://github.com/<your-repo>/releases/latest/download/CCFloat-Setup-1.0.0.exe) | NSIS 安装程序，支持自定义安装路径，自动创建桌面快捷方式和开始菜单项 |
-| **便携版** | [CCFloat-Portable-1.0.0.exe](https://github.com/<your-repo>/releases/latest/download/CCFloat-Portable-1.0.0.exe) | 无需安装，双击直接运行，适合 U 盘携带 |
+| **安装版** | [CCFloat-Setup-1.0.0.exe](https://github.com/masterwwt/cc-float-electron/releases/latest/download/CCFloat-Setup-1.0.0.exe) | NSIS 安装程序，支持自定义安装路径，自动创建桌面快捷方式和开始菜单项 |
+| **便携版** | [CCFloat-Portable-1.0.0.exe](https://github.com/masterwwt/cc-float-electron/releases/latest/download/CCFloat-Portable-1.0.0.exe) | 无需安装，双击直接运行，适合 U 盘携带 |
 
 > **本地构建产物**：`dist/CCFloat-Setup-1.0.0.exe`（安装版），`dist/CCFloat-Portable-1.0.0.exe`（便携版）
 
